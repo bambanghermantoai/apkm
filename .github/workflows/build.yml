@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+env:
+  APP_VERSION: "7"
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,6 +24,11 @@ jobs:
       - run: npm install
       - run: npm run prepare:www
       - run: npx cap add android
+      - name: Nomor versi
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${APP_VERSION}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"${APP_VERSION}.0\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
       - run: npx @capacitor/assets generate --android --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff' --splashBackgroundColor '#000000' --splashBackgroundColorDark '#000000'
       - run: npx cap sync android
       - name: Kunci portrait
@@ -34,9 +41,9 @@ jobs:
       - working-directory: android
         run: ./gradlew assembleDebug
       - name: Ganti nama APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk APKM.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "APKM-v${APP_VERSION}.apk"
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: APKM build ${{ github.run_number }}
-          files: APKM.apk
+          tag_name: v${{ env.APP_VERSION }}-build-${{ github.run_number }}
+          name: APKM v${{ env.APP_VERSION }} (build ${{ github.run_number }})
+          files: APKM-v${{ env.APP_VERSION }}.apk
